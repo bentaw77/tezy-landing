@@ -1,0 +1,159 @@
+@import "tailwindcss";
+@import "lenis/dist/lenis.css";
+
+/* ------------------------------------------------------------------
+   Tezy — Option A "Night Lab" design tokens (mirrors Figma variables
+   collection "Tezy Landing", mode A · Night Lab)
+------------------------------------------------------------------- */
+@theme {
+  --color-bg: #0b0b0f;
+  --color-surface: #15151b;
+  --color-surface-2: #1f1f28;
+  --color-ink: #f4f3ee;
+  --color-muted: #8a8a95;
+  --color-line: #2a2a34;
+  --color-blue: #2531ff;
+  --color-blue-deep: #0d0f73;
+  --color-yellow: #e2ff3b;
+  --color-on-accent: #0b0b0f;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@theme inline {
+  --font-sans: var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-instrument), Georgia, serif;
+}
+
+:root {
+  color-scheme: dark;
+  --pad: clamp(1.25rem, 2.8vw, 2.5rem);
+}
+
+html {
+  background: var(--color-bg);
+  color: var(--color-ink);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: clip;
+}
+
+body {
+  font-family: var(--font-sans);
+  background: transparent;
+  overflow-x: clip;
+}
+
+::selection {
+  background: var(--color-yellow);
+  color: var(--color-on-accent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-yellow);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+/* Preloader locks scroll until the boot sequence finishes */
+html[data-booting="true"] body {
+  overflow: hidden;
+}
+
+/* Display type: Bricolage Grotesque, condensed & optical-sized for big headlines */
+.display {
+  font-family: var(--font-display);
+  font-variation-settings: "opsz" 96, "wdth" 100;
+  font-weight: 600;
+  letter-spacing: -0.045em;
+}
+.display-tight {
+  font-family: var(--font-display);
+  font-variation-settings: "opsz" 96, "wdth" 75;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  text-transform: uppercase;
+}
+.serif-accent {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  color: var(--color-yellow);
+}
+
+/* Rolling text micro-interaction (see RollText) */
+.roll {
+  display: inline-flex;
+  line-height: 1.2;
+  overflow: clip;
+  overflow-clip-margin: 2px;
+}
+.roll > span {
+  display: inline-block;
+  white-space: pre;
+  transition: transform 0.6s var(--ease-out-expo);
+  transition-delay: calc(var(--i) * 18ms);
+  text-shadow: 0 1.5em currentColor;
+}
+.roll-host:hover .roll > span,
+.roll-host:focus-visible .roll > span {
+  transform: translateY(-1.5em);
+}
+
+/* Word/line mask used by split reveals */
+.mask {
+  display: inline-block;
+  overflow: clip;
+  overflow-clip-margin: 0.12em;
+  vertical-align: top;
+  padding-bottom: 0.06em;
+  margin-bottom: -0.06em;
+}
+
+/* CRT scanlines for the "inside the screen" overlay */
+.scanlines {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.045) 0,
+    rgba(255, 255, 255, 0.045) 1px,
+    transparent 1px,
+    transparent 4px
+  );
+}
+
+.dot-glow {
+  text-shadow:
+    0 0 12px rgba(226, 255, 59, 0.55),
+    0 0 42px rgba(226, 255, 59, 0.25);
+}
+
+/* Hide the custom cursor on touch devices */
+@media (pointer: coarse) {
+  [data-custom-cursor] {
+    display: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-14px) rotate(4deg);
+  }
+}
