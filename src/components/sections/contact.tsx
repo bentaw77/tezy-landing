@@ -87,9 +87,9 @@ export function Contact() {
       mm.add(MQ_MOTION, () => {
         gsap.fromTo(
           "[data-contact-panel]",
-          { clipPath: "inset(12% 6% 0% 6% round 48px)" },
+          { clipPath: "inset(40px 6% 0px 6% round 48px)" },
           {
-            clipPath: "inset(0% 0% 0% 0% round 32px)",
+            clipPath: "inset(0px 0% 0px 0% round 32px)",
             ease: "none",
             scrollTrigger: { trigger: "[data-contact-panel]", start: "top bottom", end: "top 30%", scrub: true },
           },
@@ -154,7 +154,7 @@ export function Contact() {
         />
         <div className="relative grid lg:grid-cols-[1.1fr_1fr]">
           {/* Left: title + physics */}
-          <div className="relative flex min-h-[520px] flex-col p-6 md:p-10 lg:min-h-[760px]">
+          <div className="relative flex min-h-[420px] flex-col p-6 md:min-h-[520px] md:p-10 lg:min-h-[760px]">
             <PhysicsObjects />
             <h2
               id="contact-title"

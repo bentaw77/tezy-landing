@@ -35,6 +35,8 @@ export function Marquee({ children, className, speed = 40, skew = true, reverse 
           trigger: root.current,
           start: "top bottom",
           end: "bottom top",
+          // Nothing runs while the band is off screen.
+          onToggle: (self) => (self.isActive ? loop.resume() : loop.pause()),
           onUpdate: (self) => {
             const v = self.getVelocity();
             dir = self.direction;
@@ -43,7 +45,9 @@ export function Marquee({ children, className, speed = 40, skew = true, reverse 
             if (skew) skewTo(gsap.utils.clamp(-6, 6, v / -260));
           },
         });
+        if (!st.isActive) loop.pause();
         const settle = gsap.ticker.add(() => {
+          if (!st.isActive) return;
           const ts = loop.timeScale();
           if (Math.abs(ts) > 1.01) loop.timeScale(ts * 0.97);
           if (skew) skewTo(0);

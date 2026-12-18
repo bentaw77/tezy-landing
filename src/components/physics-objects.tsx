@@ -17,7 +17,7 @@ const OBJECTS = [
 
 /**
  * Matter.js playground: lab objects drop into the panel when it scrolls into
- * view and can be grabbed & thrown. DOM images follow the bodies, so nothing
+ * view and can be grabbed & thrown (tapped, on touch). DOM images follow the bodies, so nothing
  * is drawn to canvas and the pointer layer stays out of the form's way.
  */
 export function PhysicsObjects() {
@@ -64,21 +64,45 @@ export function PhysicsObjects() {
       });
       Matter.Composite.add(engine.world, bodies);
 
+      let last = performance.now();
+      const loop = (now: number) => {
+        Matter.Engine.update(engine!, Math.min(32, now - last));
+        last = now;
+        bodies.forEach((b, i) => {
+          const node = items.current[i];
+          if (node) node.style.transform = `translate(${b.position.x}px, ${b.position.y}px) translate(-50%, -50%) rotate(${b.angle}rad)`;
+        });
+        raf = requestAnimationFrame(loop);
+      };
+      // Simulate only while the panel is on screen.
+      const view = new IntersectionObserver(([e]) => {
+        cancelAnimationFrame(raf);
+        if (!e.isIntersecting) return;
+        last = performance.now();
+        raf = requestAnimationFrame(loop);
+      });
+      view.observe(el);
+      cleanup.push(() => view.disconnect());
+
       // Grab & throw only with a mouse/trackpad: Matter's touch handlers would block page scrolling.
       const fine = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
       if (!fine) {
-        let last = performance.now();
-        const loop = (now: number) => {
-          Matter.Engine.update(engine!, Math.min(32, now - last));
-          last = now;
-          bodies.forEach((b, i) => {
-            const node = items.current[i];
-            if (node) node.style.transform = `translate(${b.position.x}px, ${b.position.y}px) translate(-50%, -50%) rotate(${b.angle}rad)`;
+        // Touch: tap an object to pop it into the air.
+        const onTap = (e: PointerEvent) => {
+          const r = el.getBoundingClientRect();
+          const x = e.clientX - r.left;
+          const y = e.clientY - r.top;
+          bodies.forEach((b) => {
+            if (Math.hypot(b.position.x - x, b.position.y - y) > (b.circleRadius ?? 0) * 1.3) return;
+            Matter.Body.setVelocity(b, { x: (b.position.x - x) * 0.2 + (Math.random() - 0.5) * 5, y: -11 - Math.random() * 3 });
+            Matter.Body.setAngularVelocity(b, (Math.random() - 0.5) * 0.5);
           });
-          raf = requestAnimationFrame(loop);
         };
-        raf = requestAnimationFrame(loop);
-        cleanup.push(() => Matter.Engine.clear(engine!));
+        el.addEventListener("pointerdown", onTap, { passive: true });
+        cleanup.push(() => {
+          el.removeEventListener("pointerdown", onTap);
+          Matter.Engine.clear(engine!);
+        });
         return;
       }
 
@@ -89,19 +113,6 @@ export function PhysicsObjects() {
       m.element.removeEventListener("mousewheel", m.mousewheel);
       const mc = Matter.MouseConstraint.create(engine, { mouse, constraint: { stiffness: 0.2, render: { visible: false } } });
       Matter.Composite.add(engine.world, mc);
-
-      let last = performance.now();
-      const loop = (now: number) => {
-        const dt = Math.min(32, now - last);
-        last = now;
-        Matter.Engine.update(engine!, dt);
-        bodies.forEach((b, i) => {
-          const node = items.current[i];
-          if (node) node.style.transform = `translate(${b.position.x}px, ${b.position.y}px) translate(-50%, -50%) rotate(${b.angle}rad)`;
-        });
-        raf = requestAnimationFrame(loop);
-      };
-      raf = requestAnimationFrame(loop);
       cleanup.push(() => {
         Matter.Mouse.clearSourceEvents(mouse);
         Matter.Engine.clear(engine!);
@@ -134,7 +145,7 @@ export function PhysicsObjects() {
           className="pointer-events-none absolute left-0 top-0 opacity-0 will-change-transform"
           style={{ transform: "translate(-200px,-200px)" }}
         >
-          <img src={LAB(o.name, o.state)} alt="" draggable={false} className="h-full w-full select-none object-contain" />
+          <img src={LAB(o.name, o.state)} alt="" draggable={false} decoding="sync" className="h-full w-full select-none object-contain" />
         </div>
       ))}
     </div>

@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { gsap, MQ_DESKTOP_MOTION, useGSAP } from "@/lib/gsap";
 import { STEPS } from "@/lib/content";
 import { cn } from "@/lib/cn";
+import { useCenteredItem } from "@/lib/use-centered-item";
 import { Lottie, type LottieHandle } from "@/components/lottie";
 import { RevealText } from "@/components/reveal-text";
 
@@ -68,6 +69,12 @@ export function Process() {
     },
     { scope: root },
   );
+
+  // Phones: the step you swipe to lights up and its object plays.
+  useCenteredItem(root, "[data-step]", (i) => {
+    setStep(i);
+    objects.current[i]?.play();
+  });
 
   return (
     <section ref={root} id="process" tabIndex={-1} aria-labelledby="process-title" className="relative bg-surface outline-none">

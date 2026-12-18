@@ -123,7 +123,7 @@ export function About() {
 
         <ul data-values className="mt-24 grid gap-px overflow-hidden rounded-[28px] bg-line md:mt-32 md:grid-cols-3">
           {VALUES.map(([, title, text]) => (
-            <li key={title} data-value className="group flex min-h-[260px] flex-col justify-between gap-10 bg-bg p-8 transition-colors duration-500 hover:bg-surface">
+            <li key={title} data-value className="group flex min-h-[180px] flex-col justify-between gap-8 bg-bg p-7 md:min-h-[260px] md:gap-10 md:p-8 transition-colors duration-500 hover:bg-surface">
               <h3 className="display text-[clamp(1.8rem,2.6vw,2.6rem)] leading-[1]">{title}</h3>
               <p className="max-w-[32ch] text-[16px] leading-[1.55] text-ink/60 transition-colors duration-500 group-hover:text-ink/85">{text}</p>
             </li>

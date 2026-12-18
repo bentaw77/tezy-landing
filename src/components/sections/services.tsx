@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 
 import { gsap, MQ_MOTION, useGSAP } from "@/lib/gsap";
 import { SERVICES } from "@/lib/content";
+import { useCenteredItem } from "@/lib/use-centered-item";
 import { useMedia } from "@/lib/use-media";
 import { cn } from "@/lib/cn";
 import { Lottie, type LottieHandle } from "@/components/lottie";
@@ -12,7 +13,7 @@ import { RevealText } from "@/components/reveal-text";
 
 const DEAL_ROTATE = [-14, 9, -7, 12];
 
-/** "Pick a cartridge." Four service cartridges you insert by click, keyboard or dragging down. */
+/** "Pick a cartridge." Four service cartridges you insert by click, keyboard, dragging down, or swiping to it on touch. */
 export function Services() {
   const root = useRef<HTMLElement>(null);
   const objects = useRef<(LottieHandle | null)[]>([]);
@@ -53,6 +54,9 @@ export function Services() {
       .set(wipe, { transformOrigin: "top" })
       .to(wipe, { scaleY: 0, duration: 0.5, ease: "expo.inOut" });
   };
+
+  // Phones: swiping a cartridge to the centre plugs it in.
+  useCenteredItem(root, "[data-cart-wrap]", insert);
 
   const svc = SERVICES[active];
 

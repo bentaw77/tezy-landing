@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
-import { gsap, MQ_DESKTOP_MOTION, MQ_MOTION, useGSAP } from "@/lib/gsap";
+import { gsap, MQ_DESKTOP_MOTION, MQ_MOTION, MQ_TOUCH_MOTION, useGSAP } from "@/lib/gsap";
 import { useBooted } from "@/lib/boot";
 import { MOOD_SEGMENTS, type MoodKey } from "@/lib/content";
 import { HeroScreen } from "@/components/hero-screen";
@@ -157,6 +157,39 @@ export function Hero() {
           toys.current?.setGravity(1);
         };
       });
+
+      // Phones and tablets: no pin. As the hero leaves, the copy lifts away, the
+      // letters drop, Tezy Pet lags behind and the toys float off; all of it reverses.
+      mm.add(MQ_TOUCH_MOTION, () => {
+        const q = gsap.utils.selector(root);
+        const host = root.current!;
+        let floating = false;
+        gsap
+          .timeline({
+            defaults: { ease: "none" },
+            scrollTrigger: {
+              trigger: host,
+              start: "top top",
+              end: "bottom top",
+              scrub: 0.4,
+              onUpdate: (self) => {
+                // Hysteresis, so a resting thumb near the top does not toggle gravity.
+                const next = self.progress > (floating ? 0.04 : 0.14);
+                if (next === floating) return;
+                floating = next;
+                toys.current?.setGravity(next ? -1.8 : 1);
+              },
+            },
+          })
+          .to(q("[data-out]"), { yPercent: -35, opacity: 0, stagger: 0.03, duration: 0.4 }, 0.04)
+          .to(
+            q("[data-fall]"),
+            { yPercent: 115, rotate: (i) => [-16, 10, -8, 18][i % 4], stagger: { each: 0.05, from: "edges" }, duration: 0.45, ease: "power2.in" },
+            0.1,
+          )
+          .to(mascotBox.current, { y: () => host.offsetHeight * 0.22, scale: 1.08, duration: 1 }, 0);
+        return () => toys.current?.setGravity(1);
+      });
     },
     { scope: root },
   );
@@ -167,12 +200,12 @@ export function Hero() {
       id="top"
       tabIndex={-1}
       aria-labelledby="hero-title"
-      className="relative h-[100svh] min-h-[680px] overflow-hidden outline-none"
+      className="relative h-[100svh] min-h-[600px] overflow-hidden outline-none [--floor:1.25rem] md:min-h-[680px] md:[--floor:0px]"
       style={{ ["--wm" as string]: `${fontSize ?? 0}px` }}
     >
       {/* Copy */}
-      <div className="pointer-events-none relative z-[4] flex flex-col gap-8 px-[var(--pad)] pt-28 md:pt-32 lg:flex-row lg:items-start lg:justify-between">
-        <h1 id="hero-title" className="display max-w-[16ch] text-[clamp(2.5rem,5.3vw,5.8rem)] leading-[0.95] [&_a]:pointer-events-auto">
+      <div className="pointer-events-none relative z-[4] flex flex-col gap-5 px-[var(--pad)] pt-24 md:gap-8 md:pt-32 lg:flex-row lg:items-start lg:justify-between">
+        <h1 id="hero-title" className="display max-w-[16ch] text-[min(10.6vw,3.4rem)] leading-[0.95] md:text-[clamp(2.5rem,5.3vw,5.8rem)] [&_a]:pointer-events-auto">
           <span data-out className="mask">
             <span data-line className="inline-block">
               We design <Chip name="ui-ux-design" poster="idle" label="UI/UX design" /> &amp;
@@ -190,8 +223,8 @@ export function Hero() {
           </span>
         </h1>
 
-        <div data-out className="flex max-w-[360px] flex-col gap-6 lg:pt-3">
-          <p data-fade className="text-[17px] leading-[1.5] text-ink/70">
+        <div data-out className="flex max-w-[360px] flex-col gap-5 md:gap-6 lg:pt-3">
+          <p data-fade className="text-[16px] leading-[1.5] text-ink/70 md:text-[17px]">
             A Bandung studio designing, building and maintaining digital products for enterprises, government and
             startups.
           </p>
@@ -216,24 +249,23 @@ export function Hero() {
         data-cursor="Poke me"
         onPointerEnter={() => mood(REACT_MOODS[Math.floor(Math.random() * REACT_MOODS.length)])}
         onClick={() => mood("laugh", true)}
-        className="absolute z-[2] cursor-pointer will-change-transform"
+        className="absolute z-[2] cursor-pointer will-change-transform [--m:clamp(150px,min(52vw,100svh_-_500px),240px)] [--sit:calc(var(--floor)_+_var(--wm)*0.76_-_var(--m)*0.12)] md:[--m:clamp(220px,min(34vw,50vh),560px)] md:[--sit:calc(var(--wm)*0.42)]"
         style={{
-          ["--m" as string]: "clamp(220px, min(34vw, 50vh), 560px)",
           width: "var(--m)",
           height: "var(--m)",
           left: "calc(62% - var(--m) / 2)",
-          bottom: "calc(var(--wm) * 0.42)",
+          bottom: "var(--sit)",
           transformOrigin: "35% 49%",
         }}
       >
         <Lottie ref={mascot} name="hero" poster="smile" mode="manual" load="idle" alt="Tezy Pet, a blue CRT mascot" className="h-full w-full" />
       </div>
 
-      {/* Giant wordmark */}
-      <div aria-hidden className="absolute inset-x-[var(--pad)] bottom-0 z-[1] flex justify-center">
+      {/* Giant wordmark: whole on phones, sunk into the floor from tablet up */}
+      <div aria-hidden className="absolute inset-x-[var(--pad)] bottom-[var(--floor)] z-[1] flex justify-center">
         <p
           ref={wordmark}
-          className="display-tight flex w-max translate-y-[20%] whitespace-nowrap leading-[0.78] text-ink"
+          className="display-tight flex w-max whitespace-nowrap leading-[0.78] text-ink md:translate-y-[20%]"
           style={{ fontSize: fontSize ? `${fontSize}px` : "20vw", fontVariationSettings: '"opsz" 96, "wdth" 100', letterSpacing: "-0.02em" }}
         >
           {WORD.split("").map((ch, i) => (

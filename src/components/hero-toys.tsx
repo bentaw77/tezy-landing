@@ -36,11 +36,14 @@ interface HeroToysProps {
 /**
  * Pocket Lab toys raining onto the TEZY wordmark. Desktop: grab & throw them;
  * hovering one plays its Lottie action; a hard throw at Tezy Pet makes it react.
+ * Touch: tap one to pop it.
  */
 export function HeroToys({ world, colliders, mascot, onMascotHit, start, ref }: HeroToysProps) {
   const nodes = useRef<(HTMLDivElement | null)[]>([]);
   const lotties = useRef<(LottieHandle | null)[]>([]);
   const engineRef = useRef<Matter.Engine | null>(null);
+  // Rebuilds the static colliders once the letters are back in place (see setGravity).
+  const settle = useRef<() => void>(() => {});
   const hitCb = useRef(onMascotHit);
 
   useEffect(() => {
@@ -49,7 +52,9 @@ export function HeroToys({ world, colliders, mascot, onMascotHit, start, ref }: 
 
   useImperativeHandle(ref, () => ({
     setGravity: (y) => {
-      if (engineRef.current) engineRef.current.gravity.y = y;
+      if (!engineRef.current) return;
+      engineRef.current.gravity.y = y;
+      if (y > 0) settle.current();
     },
   }));
 
@@ -117,6 +122,16 @@ export function HeroToys({ world, colliders, mascot, onMascotHit, start, ref }: 
       Matter.Composite.add(engine.world, statics);
     };
     buildStatics();
+    let builtW = W();
+    let builtH = H();
+    let stale = false;
+    settle.current = () => {
+      if (!stale) return;
+      stale = false;
+      builtW = W();
+      builtH = H();
+      buildStatics();
+    };
 
     // Drop toys one by one from above.
     const bodies: Matter.Body[] = [];
@@ -181,6 +196,20 @@ export function HeroToys({ world, colliders, mascot, onMascotHit, start, ref }: 
       host.addEventListener("pointermove", onMove);
     }
 
+    // Touch: tap a toy to pop it into the air (never blocks scrolling).
+    const onTap = (e: PointerEvent) => {
+      const h = host.getBoundingClientRect();
+      const x = e.clientX - h.left;
+      const y = e.clientY - h.top;
+      bodies.forEach((b, i) => {
+        if (!b || Math.hypot(b.position.x - x, b.position.y - y) > (b.circleRadius ?? 0) * 1.3) return;
+        Matter.Body.setVelocity(b, { x: (b.position.x - x) * 0.2 + (Math.random() - 0.5) * 5, y: -10 - Math.random() * 3 });
+        Matter.Body.setAngularVelocity(b, (Math.random() - 0.5) * 0.5);
+        lotties.current[i]?.play();
+      });
+    };
+    if (!fine) host.addEventListener("pointerdown", onTap, { passive: true });
+
     let raf = 0;
     let last = performance.now();
     const loop = (now: number) => {
@@ -199,17 +228,33 @@ export function HeroToys({ world, colliders, mascot, onMascotHit, start, ref }: 
       });
       raf = requestAnimationFrame(loop);
     };
-    raf = requestAnimationFrame(loop);
+    // Simulate only while the hero is on screen.
+    const io = new IntersectionObserver(([e]) => {
+      cancelAnimationFrame(raf);
+      if (!e.isIntersecting) return;
+      last = performance.now();
+      raf = requestAnimationFrame(loop);
+    });
+    io.observe(host);
 
+    // Phones fire resize whenever the address bar moves: rebuild only when the
+    // hero really changed size, and only while the letters are in place.
     let resizeT = 0;
     const onResize = () => {
       window.clearTimeout(resizeT);
-      resizeT = window.setTimeout(buildStatics, 200);
+      resizeT = window.setTimeout(() => {
+        if (W() === builtW && H() === builtH) return;
+        stale = true;
+        if (engine.gravity.y > 0 && window.scrollY < 8) settle.current();
+      }, 200);
     };
     window.addEventListener("resize", onResize);
 
     return () => {
       cancelAnimationFrame(raf);
+      io.disconnect();
+      settle.current = () => {};
+      host.removeEventListener("pointerdown", onTap);
       timers.forEach(window.clearTimeout);
       window.clearTimeout(resizeT);
       window.removeEventListener("resize", onResize);
